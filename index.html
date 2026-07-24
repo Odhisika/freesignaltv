@@ -1,0 +1,1010 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Signal &mdash; Free Live Channels</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.13/hls.min.js"></script>
+<script src="https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1"></script>
+<style>
+  :root{
+    --bg: #142226;
+    --bg-alt: #0F1B1E;
+    --surface: #1C2E33;
+    --surface-hover: #24383E;
+    --line: #2B4046;
+    --text: #EDEDE3;
+    --text-muted: #8FA6AB;
+    --amber: #E8A33D;
+    --amber-dim: #7A5B29;
+    --green: #6FCF97;
+    --red: #E0604E;
+    --radius: 3px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+  }
+  a{color:inherit;}
+
+  /* ---- header ---- */
+  header{
+    border-bottom:1px solid var(--line);
+    background:var(--bg-alt);
+    padding:22px 28px 20px;
+    position:sticky;
+    top:0;
+    z-index:50;
+  }
+  .header-row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    max-width:1180px;
+    margin:0 auto;
+    gap:24px;
+    flex-wrap:wrap;
+  }
+  .brand{
+    display:flex;
+    align-items:center;
+    gap:12px;
+  }
+  .brand-mark{
+    font-family:'Big Shoulders Display',sans-serif;
+    font-weight:800;
+    font-size:30px;
+    letter-spacing:0.5px;
+    color:var(--text);
+    line-height:1;
+  }
+  .tally{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    letter-spacing:1.5px;
+    color:var(--green);
+    border:1px solid var(--green);
+    padding:3px 8px 3px 7px;
+    border-radius:2px;
+  }
+  .tally-dot{
+    width:6px;height:6px;border-radius:50%;
+    background:var(--green);
+    animation:pulse 1.6s infinite;
+  }
+  @keyframes pulse{
+    0%,100%{opacity:1;}
+    50%{opacity:0.25;}
+  }
+  @media (prefers-reduced-motion: reduce){
+    .tally-dot{animation:none;}
+  }
+
+  .search-wrap{
+    display:flex;
+    align-items:center;
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:8px 12px;
+    min-width:240px;
+    flex:1;
+    max-width:360px;
+  }
+  .search-wrap input{
+    background:none;
+    border:none;
+    outline:none;
+    color:var(--text);
+    font-family:'IBM Plex Mono',monospace;
+    font-size:13px;
+    width:100%;
+  }
+  .search-wrap input::placeholder{color:var(--text-muted);}
+  .search-wrap svg{flex-shrink:0;margin-right:8px;opacity:0.6;}
+
+  /* ---- category tabs ---- */
+  .tabs{
+    max-width:1180px;
+    margin:16px auto 0;
+    display:flex;
+    gap:8px;
+    flex-wrap:wrap;
+  }
+  .tab{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;
+    letter-spacing:0.5px;
+    padding:7px 14px;
+    border:1px solid var(--line);
+    border-radius:2px;
+    background:transparent;
+    color:var(--text-muted);
+    cursor:pointer;
+    transition:all .15s ease;
+  }
+  .tab:hover{border-color:var(--amber-dim); color:var(--text);}
+  .tab.active{
+    background:var(--amber);
+    color:#241704;
+    border-color:var(--amber);
+    font-weight:600;
+  }
+
+  /* ---- ad slots ---- */
+  .ad-slot{
+    max-width:1180px;
+    margin:18px auto 0;
+    padding:10px 14px;
+    border:1px dashed var(--line);
+    border-radius:var(--radius);
+    color:var(--text-muted);
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    text-align:center;
+    letter-spacing:1px;
+  }
+
+  /* ---- main grid ---- */
+  main{
+    max-width:1180px;
+    margin:0 auto;
+    padding:24px 28px 60px;
+  }
+  .grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill, minmax(230px,1fr));
+    gap:14px;
+  }
+  .card{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:16px;
+    cursor:pointer;
+    transition:transform .12s ease, border-color .12s ease, background .12s ease;
+    position:relative;
+  }
+  .card:hover{
+    background:var(--surface-hover);
+    border-color:var(--amber-dim);
+    transform:translateY(-2px);
+  }
+  .card:focus-visible{
+    outline:2px solid var(--amber);
+    outline-offset:2px;
+  }
+  .card-top{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+    margin-bottom:20px;
+  }
+  .channel-no{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;
+    color:var(--amber);
+    letter-spacing:1px;
+  }
+  .live-dot{
+    width:7px;height:7px;border-radius:50%;
+    background:var(--red);
+    margin-top:3px;
+    animation:pulse 1.8s infinite;
+  }
+  .card-name{
+    font-family:'Big Shoulders Display',sans-serif;
+    font-weight:700;
+    font-size:21px;
+    line-height:1.1;
+    margin-bottom:6px;
+  }
+  .card-cat{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10.5px;
+    color:var(--text-muted);
+    letter-spacing:0.8px;
+    text-transform:uppercase;
+  }
+
+  .empty{
+    grid-column:1/-1;
+    text-align:center;
+    padding:60px 20px;
+    color:var(--text-muted);
+    font-family:'IBM Plex Mono',monospace;
+    font-size:13px;
+  }
+
+  /* ---- disclaimer ---- */
+  .disclaimer{
+    max-width:1180px;
+    margin:8px auto 0;
+    padding:16px 18px;
+    border-left:2px solid var(--amber-dim);
+    background:rgba(232,163,61,0.05);
+    color:var(--text-muted);
+    font-size:12.5px;
+    line-height:1.6;
+  }
+  .disclaimer strong{color:var(--text);}
+
+  footer{
+    border-top:1px solid var(--line);
+    padding:20px 28px 40px;
+    text-align:center;
+    color:var(--text-muted);
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    letter-spacing:0.5px;
+  }
+
+  /* ---- player modal ---- */
+  .modal-bg{
+    position:fixed;inset:0;
+    background:rgba(10,16,18,0.88);
+    display:none;
+    align-items:center;
+    justify-content:center;
+    z-index:100;
+    padding:20px;
+  }
+  .modal-bg.open{display:flex;}
+  .modal{
+    width:100%;
+    max-width:920px;
+    background:var(--bg-alt);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    overflow:hidden;
+  }
+  .modal-head{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:14px 18px;
+    border-bottom:1px solid var(--line);
+  }
+  .modal-title{
+    font-family:'Big Shoulders Display',sans-serif;
+    font-weight:700;
+    font-size:19px;
+  }
+  .modal-close{
+    background:none;border:1px solid var(--line);
+    color:var(--text-muted);
+    width:28px;height:28px;
+    border-radius:2px;
+    cursor:pointer;
+    font-size:16px;
+    line-height:1;
+  }
+  .modal-close:hover{color:var(--text); border-color:var(--amber-dim);}
+
+  .modal-actions{
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .cast-btn{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    background:none;
+    border:1px solid var(--line);
+    color:var(--text-muted);
+    padding:6px 10px;
+    border-radius:2px;
+    cursor:pointer;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    letter-spacing:0.5px;
+    transition:all .15s ease;
+  }
+  .cast-btn:hover{color:var(--text); border-color:var(--amber-dim);}
+  .cast-btn.casting{
+    color:var(--green);
+    border-color:var(--green);
+  }
+  .cast-btn svg{width:15px;height:15px;flex-shrink:0;}
+  .cast-btn[disabled]{opacity:0.35; cursor:not-allowed;}
+
+  /* ---- favorite star ---- */
+  .fav-btn{
+    background:none;
+    border:none;
+    color:var(--text-muted);
+    cursor:pointer;
+    padding:0;
+    line-height:1;
+    display:flex;
+  }
+  .fav-btn svg{width:16px;height:16px;}
+  .fav-btn.active{color:var(--amber);}
+  .fav-btn.active svg{fill:var(--amber);}
+  .fav-btn:hover{color:var(--amber);}
+
+  /* ---- multi-view toggle ---- */
+  .mv-toggle{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;
+    letter-spacing:0.5px;
+    padding:8px 14px;
+    border:1px solid var(--line);
+    border-radius:2px;
+    background:transparent;
+    color:var(--text-muted);
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    gap:7px;
+    white-space:nowrap;
+  }
+  .mv-toggle:hover{border-color:var(--amber-dim); color:var(--text);}
+  .mv-toggle.active{
+    background:var(--amber);
+    color:#241704;
+    border-color:var(--amber);
+    font-weight:600;
+  }
+  .mv-toggle svg{width:14px;height:14px;}
+
+  /* ---- continue-watching banner ---- */
+  .continue-banner{
+    max-width:1180px;
+    margin:18px auto 0;
+    display:none;
+    align-items:center;
+    justify-content:space-between;
+    gap:14px;
+    padding:12px 16px;
+    background:var(--surface);
+    border:1px solid var(--amber-dim);
+    border-radius:var(--radius);
+  }
+  .continue-banner.show{display:flex;}
+  .continue-info{
+    display:flex;
+    align-items:center;
+    gap:12px;
+  }
+  .continue-label{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10.5px;
+    letter-spacing:1px;
+    color:var(--text-muted);
+    text-transform:uppercase;
+  }
+  .continue-name{
+    font-family:'Big Shoulders Display',sans-serif;
+    font-weight:700;
+    font-size:19px;
+  }
+  .continue-actions{display:flex; gap:8px; align-items:center;}
+  .continue-play{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;
+    background:var(--amber);
+    color:#241704;
+    border:none;
+    padding:8px 14px;
+    border-radius:2px;
+    cursor:pointer;
+    font-weight:600;
+  }
+  .continue-dismiss{
+    background:none;
+    border:none;
+    color:var(--text-muted);
+    cursor:pointer;
+    font-size:16px;
+    padding:4px 6px;
+  }
+
+  /* ---- multi-view stage ---- */
+  .mv-stage{
+    max-width:1180px;
+    margin:18px auto 0;
+    display:none;
+    flex-direction:column;
+    gap:10px;
+  }
+  .mv-stage.show{display:flex;}
+  .mv-stage-hint{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    color:var(--text-muted);
+    letter-spacing:0.5px;
+  }
+  .mv-grid{
+    display:grid;
+    grid-template-columns:repeat(2, 1fr);
+    gap:10px;
+  }
+  @media (max-width:700px){
+    .mv-grid{grid-template-columns:1fr;}
+  }
+  .mv-perf-hint{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10.5px;
+    color:var(--amber);
+    letter-spacing:0.3px;
+    display:none;
+  }
+  .mv-perf-hint.show{display:block;}
+  .mv-slot{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    overflow:hidden;
+  }
+  .mv-slot.focused{border-color:var(--amber);}
+  .mv-slot-head{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:8px 10px;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+  }
+  .mv-slot-head button{
+    background:none;
+    border:none;
+    color:var(--text-muted);
+    cursor:pointer;
+    font-size:15px;
+    line-height:1;
+  }
+  .mv-slot-head button:hover{color:var(--red);}
+  .mv-slot video{
+    width:100%;
+    aspect-ratio:16/9;
+    background:#000;
+    display:block;
+    cursor:pointer;
+  }
+  .mv-empty{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    aspect-ratio:16/9;
+    background:var(--surface);
+    border:1px dashed var(--line);
+    border-radius:var(--radius);
+    color:var(--text-muted);
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11.5px;
+    text-align:center;
+    padding:10px;
+  }
+  video{
+    width:100%;
+    display:block;
+    background:#000;
+    aspect-ratio:16/9;
+  }
+  .modal-foot{
+    padding:10px 18px 16px;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    color:var(--text-muted);
+  }
+  .status-msg{
+    padding:10px 18px 4px;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11.5px;
+    color:var(--amber);
+    min-height:18px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-row">
+    <div class="brand">
+      <div class="brand-mark">SIGNAL</div>
+      <div class="tally"><span class="tally-dot"></span>ON&nbsp;AIR</div>
+    </div>
+    <div class="search-wrap">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input id="searchInput" type="text" placeholder="Tune to a channel..." />
+    </div>
+    <button class="mv-toggle" id="mvToggle">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg>
+      Multi-View
+    </button>
+  </div>
+  <div class="tabs" id="tabs"></div>
+</header>
+
+<div class="ad-slot" id="ad-slot-top">AD SLOT &mdash; 728&times;90 leaderboard (insert AdSense unit here)</div>
+
+<main>
+  <div class="continue-banner" id="continueBanner">
+    <div class="continue-info">
+      <div>
+        <div class="continue-label">Continue watching</div>
+        <div class="continue-name" id="continueName"></div>
+      </div>
+    </div>
+    <div class="continue-actions">
+      <button class="continue-play" id="continuePlay">Resume</button>
+      <button class="continue-dismiss" id="continueDismiss">&times;</button>
+    </div>
+  </div>
+
+  <div class="mv-stage" id="mvStage">
+    <div class="mv-stage-hint">Multi-View is on &mdash; tap up to 4 channels below to watch them side by side. Tap a stage tile to bring it to focus (unmute).</div>
+    <div class="mv-perf-hint" id="mvPerfHint">Running several streams at once can lag on older phones &mdash; if playback stutters, try removing a tile.</div>
+    <div class="mv-grid" id="mvGrid"></div>
+  </div>
+
+  <div class="disclaimer">
+    <strong>About this guide.</strong> Every channel listed streams directly from its own broadcaster's official
+    servers &mdash; we don't host, re-encode, or store any video. This directory only includes channels the
+    broadcasters themselves distribute freely and publicly for live viewing. If a rights holder wants a listing
+    removed, contact us and it comes down immediately.
+  </div>
+
+  <div class="grid" id="channelGrid"></div>
+</main>
+
+<div class="ad-slot" id="ad-slot-bottom">AD SLOT &mdash; 300&times;250 in-content unit (insert AdSense unit here)</div>
+
+<footer>
+  SIGNAL &mdash; a free live channel guide &middot; streams are property of their respective broadcasters
+</footer>
+
+<!-- player modal -->
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title" id="modalTitle">Channel</div>
+      <div class="modal-actions">
+        <button class="cast-btn" id="castBtn" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 8V4a1 1 0 0 1 1-1h18a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1h-4"/><path d="M2 12a9 9 0 0 1 8 8"/><path d="M2 16a5 5 0 0 1 4 4"/><line x1="2" y1="20" x2="2.01" y2="20"/></svg>
+          <span id="castLabel">Cast to TV</span>
+        </button>
+        <button class="modal-close" id="modalClose">&times;</button>
+      </div>
+    </div>
+    <video id="video" controls autoplay playsinline webkit-playsinline x-webkit-airplay="allow"></video>
+    <div class="status-msg" id="statusMsg"></div>
+    <div class="modal-foot" id="modalFoot"></div>
+  </div>
+</div>
+
+<script>
+const CHANNELS = [{"name": "Africanews English", "url": "https://cdn-euronews.akamaized.net/live/eds/africanews-en/25049/index.m3u8", "category": "World News", "source": "Official broadcaster stream"}, {"name": "Africanews French", "url": "https://cdn-euronews.akamaized.net/live/eds/africanews-fr/25050/index.m3u8", "category": "World News", "source": "Official broadcaster stream"}, {"name": "Bloomberg Originals", "url": "https://bloomberg.com/media-manifest/streams/qt.m3u8", "category": "Business & Finance", "source": "Official broadcaster stream"}, {"name": "Bloomberg TV Asia", "url": "https://bloomberg.com/media-manifest/streams/asia.m3u8", "category": "Business & Finance", "source": "Official broadcaster stream"}, {"name": "Bloomberg TV Asia Live Event", "url": "https://bloomberg.com/media-manifest/streams/asia-event.m3u8", "category": "Business & Finance", "source": "Official broadcaster stream"}, {"name": "Bloomberg TV Australia", "url": "https://bloomberg.com/media-manifest/streams/aus.m3u8", "category": "Business & Finance", "source": "Official broadcaster stream"}, {"name": "Bloomberg TV EMEA Live Event", "url": "https://bloomberg.com/media-manifest/streams/eu-event.m3u8", "category": "Business & Finance", "source": "Official broadcaster stream"}, {"name": "Bloomberg TV Europe", "url": "https://bloomberg.com/media-manifest/streams/eu.m3u8", "category": "Business & Finance", "source": "Official broadcaster stream"}, {"name": "Bloomberg TV US", "url": "https://bloomberg.com/media-manifest/streams/us.m3u8", "category": "Business & Finance", "source": "Official broadcaster stream"}, {"name": "Bloomberg TV US Live Event", "url": "https://bloomberg.com/media-manifest/streams/us-event.m3u8", "category": "Business & Finance", "source": "Official broadcaster stream"}, {"name": "Bloomberg TV US Politics Live Event", "url": "https://bloomberg.com/media-manifest/streams/politics.m3u8", "category": "Business & Finance", "source": "Official broadcaster stream"}, {"name": "Bloomberg TV+", "url": "https://bloomberg.com/media-manifest/streams/phoenix-us.m3u8", "category": "Business & Finance", "source": "Official broadcaster stream"}, {"name": "Euronews", "url": "https://cdn-euronews.akamaized.net/live/eds/euronews-pl/26382/index.m3u8", "category": "World News", "source": "Official broadcaster stream"}, {"name": "Euronews English", "url": "https://cdn-euronews.akamaized.net/live/eds/euronews-en/25002/index.m3u8", "category": "World News", "source": "Official broadcaster stream"}, {"name": "Euronews French", "url": "https://cdn-euronews.akamaized.net/live/eds/euronews-fr/25026/index.m3u8", "category": "World News", "source": "Official broadcaster stream"}, {"name": "Euronews German", "url": "https://cdn-euronews.akamaized.net/live/eds/euronews-de/25027/index.m3u8", "category": "World News", "source": "Official broadcaster stream"}, {"name": "Euronews Greek", "url": "https://cdn-euronews.akamaized.net/live/eds/euronews-el/25068/index.m3u8", "category": "World News", "source": "Official broadcaster stream"}, {"name": "Euronews Hungarian", "url": "https://cdn-euronews.akamaized.net/live/eds/euronews-hu/25075/index.m3u8", "category": "World News", "source": "Official broadcaster stream"}, {"name": "Euronews Italian", "url": "https://cdn-euronews.akamaized.net/live/eds/euronews-it/25085/index.m3u8", "category": "World News", "source": "Official broadcaster stream"}, {"name": "Euronews Portuguese", "url": "https://cdn-euronews.akamaized.net/live/eds/euronews-pt/25040/index.m3u8", "category": "World News", "source": "Official broadcaster stream"}, {"name": "Euronews Russian", "url": "https://cdn-euronews.akamaized.net/live/eds/euronews-ru/25071/index.m3u8", "category": "World News", "source": "Official broadcaster stream"}, {"name": "Euronews Spanish", "url": "https://cdn-euronews.akamaized.net/live/eds/euronews-es/25053/index.m3u8", "category": "World News", "source": "Official broadcaster stream"}, {"name": "Fox Weather", "url": "https://247wlive.foxweather.com/stream/index.m3u8", "category": "Weather", "source": "Official broadcaster stream"}, {"name": "France 24 Arabic", "url": "https://live.france24.com/hls/live/2037222-b/F24_AR_HI_HLS/master_5000.m3u8", "category": "World News", "source": "Official broadcaster stream"}, {"name": "France 24 English", "url": "https://live.france24.com/hls/live/2037218-b/F24_EN_HI_HLS/master_5000.m3u8", "category": "World News", "source": "Official broadcaster stream"}, {"name": "France 24 Espa\u00f1ol", "url": "https://live.france24.com/hls/live/2037220-b/F24_ES_HI_HLS/master_5000.m3u8", "category": "World News", "source": "Official broadcaster stream"}, {"name": "France 24 French", "url": "https://live.france24.com/hls/live/2037179-b/F24_FR_HI_HLS/master_5000.m3u8", "category": "World News", "source": "Official broadcaster stream"}];
+
+let activeCategory = 'All';
+let searchTerm = '';
+let hls = null;
+let currentChannel = null;
+let castContext = null;
+let multiViewMode = false;
+let multiViewChannels = []; // array of channel objects, max 4
+let mvHlsInstances = {}; // name -> hls instance
+let focusedSlot = null; // channel name currently unmuted
+
+/* ---- localStorage helpers ---- */
+function getFavorites(){
+  try{ return JSON.parse(localStorage.getItem('signal_favorites') || '[]'); }
+  catch(e){ return []; }
+}
+function isFavorite(name){
+  return getFavorites().includes(name);
+}
+function toggleFavorite(name){
+  let favs = getFavorites();
+  if(favs.includes(name)){
+    favs = favs.filter(f => f !== name);
+  } else {
+    favs.push(name);
+  }
+  localStorage.setItem('signal_favorites', JSON.stringify(favs));
+}
+function getLastWatched(){
+  return localStorage.getItem('signal_last_watched');
+}
+function setLastWatched(name){
+  localStorage.setItem('signal_last_watched', name);
+}
+
+/* ---- push notifications (native app only) ---- */
+function initPushNotifications(){
+  // window.Capacitor only exists inside the wrapped native app -- on the
+  // plain website this whole block is skipped, so nothing breaks there.
+  if(!window.Capacitor || !window.Capacitor.isNativePlatform || !window.Capacitor.isNativePlatform()) return;
+  const PushNotifications = window.Capacitor.Plugins && window.Capacitor.Plugins.PushNotifications;
+  if(!PushNotifications) return;
+
+  PushNotifications.requestPermissions().then(result => {
+    if(result.receive === 'granted'){
+      PushNotifications.register();
+    }
+  });
+
+  PushNotifications.addListener('registration', token => {
+    // token.value is the device's FCM token -- send this to your own
+    // backend/Firebase project so you know which devices to notify later
+    console.log('Push registration token:', token.value);
+  });
+
+  PushNotifications.addListener('registrationError', err => {
+    console.log('Push registration error:', err);
+  });
+
+  PushNotifications.addListener('pushNotificationReceived', notification => {
+    // app was open in foreground when the notification arrived
+    console.log('Push received in foreground:', notification);
+  });
+
+  PushNotifications.addListener('pushNotificationActionPerformed', action => {
+    // user tapped the notification -- deep-link to a channel if one was sent
+    const data = action.notification.data || {};
+    if(data.channelName){
+      const channel = CHANNELS.find(c => c.name === data.channelName);
+      if(channel) openPlayer(channel);
+    }
+  });
+}
+
+window['__onGCastApiAvailable'] = function(isAvailable){
+  if(isAvailable){
+    castContext = cast.framework.CastContext.getInstance();
+    castContext.setOptions({
+      receiverApplicationId: chrome.cast.media.DEFAULT_MEDIA_RECEIVER_APP_ID,
+      autoJoinPolicy: chrome.cast.AutoJoinPolicy.ORIGIN_SCOPED
+    });
+    castContext.addEventListener(
+      cast.framework.CastContextEventType.SESSION_STATE_CHANGED,
+      updateCastButtonState
+    );
+    const castBtn = document.getElementById('castBtn');
+    castBtn.disabled = false;
+    castBtn.addEventListener('click', onCastButtonClick);
+  }
+};
+
+function updateCastButtonState(){
+  const castBtn = document.getElementById('castBtn');
+  const castLabel = document.getElementById('castLabel');
+  const session = castContext.getCurrentSession();
+  if(session){
+    castBtn.classList.add('casting');
+    castLabel.textContent = 'Casting';
+  } else {
+    castBtn.classList.remove('casting');
+    castLabel.textContent = 'Cast to TV';
+  }
+}
+
+function onCastButtonClick(){
+  if(!currentChannel || !castContext) return;
+  const existingSession = castContext.getCurrentSession();
+  if(existingSession){
+    // already connected -- load this channel on the connected TV
+    loadMediaToCast(existingSession);
+    return;
+  }
+  castContext.requestSession().then(() => {
+    const session = castContext.getCurrentSession();
+    if(session) loadMediaToCast(session);
+  }).catch(() => {
+    document.getElementById('statusMsg').textContent = 'No TV selected, or casting was cancelled.';
+  });
+}
+
+function loadMediaToCast(session){
+  const statusMsg = document.getElementById('statusMsg');
+  const mediaInfo = new chrome.cast.media.MediaInfo(currentChannel.url, 'application/x-mpegurl');
+  mediaInfo.streamType = chrome.cast.media.StreamType.LIVE;
+  mediaInfo.metadata = new chrome.cast.media.GenericMediaMetadata();
+  mediaInfo.metadata.title = currentChannel.name;
+  const request = new chrome.cast.media.LoadRequest(mediaInfo);
+  session.loadMedia(request).then(() => {
+    statusMsg.textContent = 'Playing on your TV.';
+    updateCastButtonState();
+    const video = document.getElementById('video');
+    video.pause();
+  }).catch(() => {
+    statusMsg.textContent = 'Could not start casting to that device.';
+  });
+}
+
+const categories = ['All', 'Favorites', ...Array.from(new Set(CHANNELS.map(c => c.category)))];
+
+function renderTabs(){
+  const tabsEl = document.getElementById('tabs');
+  tabsEl.innerHTML = '';
+  categories.forEach(cat => {
+    const btn = document.createElement('button');
+    btn.className = 'tab' + (cat === activeCategory ? ' active' : '');
+    btn.textContent = cat;
+    btn.addEventListener('click', () => {
+      activeCategory = cat;
+      renderTabs();
+      renderGrid();
+    });
+    tabsEl.appendChild(btn);
+  });
+}
+
+function renderGrid(){
+  const grid = document.getElementById('channelGrid');
+  grid.innerHTML = '';
+  const favs = getFavorites();
+  const filtered = CHANNELS.filter(c => {
+    const matchesSearch = c.name.toLowerCase().includes(searchTerm.toLowerCase());
+    if(activeCategory === 'Favorites') return favs.includes(c.name) && matchesSearch;
+    const matchesCat = activeCategory === 'All' || c.category === activeCategory;
+    return matchesCat && matchesSearch;
+  });
+
+  if(filtered.length === 0){
+    const empty = document.createElement('div');
+    empty.className = 'empty';
+    empty.textContent = activeCategory === 'Favorites'
+      ? 'No favorites yet \u2014 tap the star on any channel to pin it here.'
+      : 'No channels match that search.';
+    grid.appendChild(empty);
+    return;
+  }
+
+  filtered.forEach((c, i) => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.tabIndex = 0;
+    card.setAttribute('role','button');
+    card.setAttribute('aria-label', 'Play ' + c.name);
+    const fav = isFavorite(c.name);
+    card.innerHTML = `
+      <div class="card-top">
+        <span class="channel-no">CH&nbsp;${String(i+1).padStart(3,'0')}</span>
+        <button class="fav-btn${fav ? ' active' : ''}" data-name="${c.name}" aria-label="Toggle favorite">
+          <svg viewBox="0 0 24 24" fill="${fav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><polygon points="12 2 15 9 22 9.5 17 14.5 18.5 22 12 18 5.5 22 7 14.5 2 9.5 9 9 12 2"/></svg>
+        </button>
+      </div>
+      <div class="card-name">${c.name}</div>
+      <div class="card-cat">${c.category}</div>
+    `;
+    const favBtn = card.querySelector('.fav-btn');
+    favBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleFavorite(c.name);
+      renderGrid();
+    });
+    card.addEventListener('click', () => handleCardClick(c));
+    card.addEventListener('keydown', (e) => { if(e.key === 'Enter' || e.key === ' ') handleCardClick(c); });
+    grid.appendChild(card);
+  });
+}
+
+function handleCardClick(channel){
+  if(multiViewMode){
+    toggleMultiViewChannel(channel);
+  } else {
+    openPlayer(channel);
+  }
+}
+
+function openPlayer(channel){
+  const modalBg = document.getElementById('modalBg');
+  const video = document.getElementById('video');
+  const statusMsg = document.getElementById('statusMsg');
+  currentChannel = channel;
+  setLastWatched(channel.name);
+  document.getElementById('modalTitle').textContent = channel.name;
+  document.getElementById('modalFoot').textContent = 'Source: ' + channel.source + ' \u2014 streamed directly from the broadcaster';
+  statusMsg.textContent = 'Connecting...';
+  modalBg.classList.add('open');
+
+  if(castContext){
+    const activeSession = castContext.getCurrentSession();
+    if(activeSession){
+      loadMediaToCast(activeSession);
+      return;
+    }
+  }
+
+  if(hls){ hls.destroy(); hls = null; }
+
+  if(Hls.isSupported()){
+    hls = new Hls();
+    hls.loadSource(channel.url);
+    hls.attachMedia(video);
+    hls.on(Hls.Events.MANIFEST_PARSED, () => {
+      statusMsg.textContent = '';
+      video.play().catch(()=>{});
+    });
+    hls.on(Hls.Events.ERROR, (event, data) => {
+      if(data.fatal){
+        statusMsg.textContent = 'This channel is temporarily unavailable. Try another one.';
+      }
+    });
+  } else if(video.canPlayType('application/vnd.apple.mpegurl')){
+    video.src = channel.url;
+    video.addEventListener('loadedmetadata', () => { statusMsg.textContent=''; video.play().catch(()=>{}); });
+  } else {
+    statusMsg.textContent = 'Your browser cannot play this stream.';
+  }
+}
+
+function closePlayer(){
+  const modalBg = document.getElementById('modalBg');
+  const video = document.getElementById('video');
+  modalBg.classList.remove('open');
+  video.pause();
+  video.removeAttribute('src');
+  video.load();
+  if(hls){ hls.destroy(); hls = null; }
+  currentChannel = null;
+}
+
+/* ---- multi-view ---- */
+function toggleMultiViewMode(){
+  multiViewMode = !multiViewMode;
+  const btn = document.getElementById('mvToggle');
+  const stage = document.getElementById('mvStage');
+  btn.classList.toggle('active', multiViewMode);
+  stage.classList.toggle('show', multiViewMode && multiViewChannels.length > 0);
+  if(!multiViewMode){
+    // leaving multi-view mode tears down all active streams
+    multiViewChannels.forEach(c => destroyMvSlot(c.name));
+    multiViewChannels = [];
+    renderMultiView();
+  }
+}
+
+function toggleMultiViewChannel(channel){
+  const idx = multiViewChannels.findIndex(c => c.name === channel.name);
+  if(idx >= 0){
+    destroyMvSlot(channel.name);
+    multiViewChannels.splice(idx, 1);
+  } else {
+    if(multiViewChannels.length >= 4){
+      alert('Multi-View supports up to 4 channels at once. Remove one first.');
+      return;
+    }
+    multiViewChannels.push(channel);
+  }
+  document.getElementById('mvStage').classList.toggle('show', multiViewChannels.length > 0);
+  renderMultiView();
+}
+
+function destroyMvSlot(name){
+  if(mvHlsInstances[name]){
+    mvHlsInstances[name].destroy();
+    delete mvHlsInstances[name];
+  }
+  if(focusedSlot === name) focusedSlot = null;
+}
+
+function renderMultiView(){
+  const mvGrid = document.getElementById('mvGrid');
+  const perfHint = document.getElementById('mvPerfHint');
+  mvGrid.innerHTML = '';
+
+  perfHint.classList.toggle('show', multiViewChannels.length >= 3 && window.innerWidth < 700);
+
+  multiViewChannels.forEach((c, idx) => {
+    const slot = document.createElement('div');
+    slot.className = 'mv-slot' + (focusedSlot === c.name ? ' focused' : '');
+    slot.innerHTML = `
+      <div class="mv-slot-head">
+        <span>${c.name}</span>
+        <button aria-label="Remove ${c.name} from stage" data-name="${c.name}">&times;</button>
+      </div>
+      <video muted playsinline autoplay></video>
+    `;
+    const video = slot.querySelector('video');
+    const removeBtn = slot.querySelector('button');
+    removeBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleMultiViewChannel(c);
+    });
+    video.addEventListener('click', () => setFocusedSlot(c.name));
+    mvGrid.appendChild(slot);
+
+    attachMvStream(c, video, focusedSlot === c.name);
+  });
+
+  // fill remaining slots up to 4 with empty placeholders as a visual cue
+  const remaining = 4 - multiViewChannels.length;
+  for(let i = 0; i < remaining && multiViewChannels.length > 0; i++){
+    const empty = document.createElement('div');
+    empty.className = 'mv-empty';
+    empty.textContent = 'Tap another channel below to add it here';
+    mvGrid.appendChild(empty);
+  }
+
+  if(multiViewChannels.length === 1 && !focusedSlot){
+    setFocusedSlot(multiViewChannels[0].name);
+  }
+}
+
+function attachMvStream(channel, video, isFocused){
+  if(mvHlsInstances[channel.name]){
+    mvHlsInstances[channel.name].destroy();
+  }
+  if(Hls.isSupported()){
+    const inst = new Hls();
+    inst.loadSource(channel.url);
+    inst.attachMedia(video);
+    inst.on(Hls.Events.MANIFEST_PARSED, () => {
+      video.play().catch(()=>{});
+      // background tiles decode the lowest available rendition to
+      // save CPU/battery on phones running several streams at once
+      if(!isFocused && inst.levels && inst.levels.length > 1){
+        inst.currentLevel = 0;
+      }
+    });
+    mvHlsInstances[channel.name] = inst;
+  } else if(video.canPlayType('application/vnd.apple.mpegurl')){
+    video.src = channel.url;
+    video.addEventListener('loadedmetadata', () => video.play().catch(()=>{}));
+  }
+}
+
+function setFocusedSlot(name){
+  focusedSlot = name;
+  const mvGrid = document.getElementById('mvGrid');
+  Array.from(mvGrid.querySelectorAll('.mv-slot')).forEach(slot => {
+    const label = slot.querySelector('.mv-slot-head span').textContent;
+    const video = slot.querySelector('video');
+    const isFocused = label === name;
+    video.muted = !isFocused;
+    slot.classList.toggle('focused', isFocused);
+    const inst = mvHlsInstances[label];
+    if(inst && inst.levels && inst.levels.length > 1){
+      inst.currentLevel = isFocused ? -1 /* auto/best */ : 0 /* lowest */;
+    }
+  });
+}
+
+/* ---- continue watching ---- */
+function renderContinueBanner(){
+  const lastName = getLastWatched();
+  const banner = document.getElementById('continueBanner');
+  if(!lastName){ banner.classList.remove('show'); return; }
+  const channel = CHANNELS.find(c => c.name === lastName);
+  if(!channel){ banner.classList.remove('show'); return; }
+  document.getElementById('continueName').textContent = channel.name;
+  banner.classList.add('show');
+  document.getElementById('continuePlay').onclick = () => openPlayer(channel);
+  document.getElementById('continueDismiss').onclick = () => banner.classList.remove('show');
+}
+
+document.getElementById('mvToggle').addEventListener('click', toggleMultiViewMode);
+
+document.getElementById('modalClose').addEventListener('click', closePlayer);
+document.getElementById('modalBg').addEventListener('click', (e) => {
+  if(e.target.id === 'modalBg') closePlayer();
+});
+document.addEventListener('keydown', (e) => {
+  if(e.key === 'Escape') closePlayer();
+});
+document.getElementById('searchInput').addEventListener('input', (e) => {
+  searchTerm = e.target.value;
+  renderGrid();
+});
+
+renderTabs();
+renderGrid();
+renderContinueBanner();
+initPushNotifications();
+</script>
+
+</body>
+</html>
