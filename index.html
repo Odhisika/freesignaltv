@@ -521,7 +521,7 @@
     .header-row{gap:12px;}
     .search-wrap{display:none;}
     .mv-toggle{display:none;}
-    header > .tabs{display:none;} /* Scoped so mobileTabs in drawer works properly */
+    header > .tabs{display:none;}
     .hamburger{display:flex;}
     .brand-mark{font-size:24px;}
     .tally{font-size:10px;padding:2px 6px 2px 5px;}
@@ -532,13 +532,13 @@
   /* ---- player modal ---- */
   .modal-bg{
     position:fixed;inset:0;
-    background:rgba(10,16,18,0.88);
+    background:rgba(10,16,18,0.92);
     display:none;
     align-items:center;
     justify-content:center;
     z-index:100;
     padding:20px;
-    backdrop-filter:blur(8px);
+    backdrop-filter:blur(10px);
   }
   .modal-bg.open{display:flex;}
   .modal{
@@ -549,7 +549,51 @@
     border-radius:var(--radius);
     overflow:hidden;
     box-shadow:var(--shadow-lg);
+    position:relative;
+    transition:all .3s ease;
   }
+
+  /* Auto-hide controls transitions for 30s inactivity */
+  .modal-head, .player-controls, .status-msg, .modal-foot {
+    transition: opacity 0.4s cubic-bezier(0.16, 1, 0.3, 1), max-height 0.4s cubic-bezier(0.16, 1, 0.3, 1), padding 0.4s ease, margin 0.4s ease;
+    opacity: 1;
+    max-height: 120px;
+  }
+
+  .modal.controls-hidden .modal-head,
+  .modal.controls-hidden .player-controls,
+  .modal.controls-hidden .status-msg,
+  .modal.controls-hidden .modal-foot {
+    opacity: 0 !important;
+    pointer-events: none !important;
+    max-height: 0 !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+    overflow: hidden !important;
+    border: none !important;
+  }
+
+  .modal.controls-hidden video {
+    max-height: calc(100vh - 40px);
+    width: 100%;
+    object-fit: contain;
+  }
+
+  /* Fullscreen Landscape optimization for mobile */
+  :fullscreen video, :-webkit-full-screen video, video:fullscreen,
+  :fullscreen .modal, :-webkit-full-screen .modal, .modal:fullscreen {
+    width: 100vw !important;
+    height: 100vh !important;
+    max-width: 100vw !important;
+    max-height: 100vh !important;
+    border-radius: 0 !important;
+    border: none !important;
+    object-fit: contain !important;
+    background: #000 !important;
+  }
+
   .modal-head{
     display:flex;
     justify-content:space-between;
@@ -957,9 +1001,41 @@ let hls = null;
 let currentChannel = null;
 let castContext = null;
 let multiViewMode = false;
-let multiViewChannels = []; // array of channel objects, max 4
-let mvHlsInstances = {}; // name -> hls instance
-let focusedSlot = null; // channel name currently unmuted
+let multiViewChannels = [];
+let mvHlsInstances = {};
+let focusedSlot = null;
+
+/* ---- 30-Second Video Inactivity Timer ---- */
+let inactivityTimer = null;
+const INACTIVITY_DELAY = 30000; // 30 seconds
+
+function startInactivityTimer(){
+  clearInactivityTimer();
+  const video = document.getElementById('video');
+  const modal = document.querySelector('.modal');
+  if(!video || video.paused || !document.getElementById('modalBg').classList.contains('open')) return;
+
+  inactivityTimer = setTimeout(() => {
+    if(!video.paused && document.getElementById('modalBg').classList.contains('open')){
+      modal.classList.add('controls-hidden');
+    }
+  }, INACTIVITY_DELAY);
+}
+
+function clearInactivityTimer(){
+  if(inactivityTimer){
+    clearTimeout(inactivityTimer);
+    inactivityTimer = null;
+  }
+}
+
+function revealControlsAndResetTimer(){
+  const modal = document.querySelector('.modal');
+  if(modal){
+    modal.classList.remove('controls-hidden');
+  }
+  startInactivityTimer();
+}
 
 /* ---- localStorage helpers ---- */
 function getFavorites(){
@@ -1189,6 +1265,7 @@ function openPlayer(channel){
   document.getElementById('modalFoot').textContent = 'Source: ' + channel.source + ' \u2014 streamed directly from the broadcaster';
   statusMsg.textContent = 'Connecting...';
   modalBg.classList.add('open');
+  revealControlsAndResetTimer();
 
   if(castContext){
     const activeSession = castContext.getCurrentSession();
@@ -1224,7 +1301,10 @@ function openPlayer(channel){
 function closePlayer(){
   const modalBg = document.getElementById('modalBg');
   const video = document.getElementById('video');
+  const modal = document.querySelector('.modal');
   modalBg.classList.remove('open');
+  if(modal) modal.classList.remove('controls-hidden');
+  clearInactivityTimer();
   video.pause();
   video.removeAttribute('src');
   video.load();
@@ -1238,7 +1318,6 @@ function toggleMultiViewMode(){
   multiViewMode = !multiViewMode;
   const btn = document.getElementById('mvToggle');
   const mobileBtn = document.getElementById('mobileMvToggle');
-  const mobileBadge = document.getElementById('mobileMvBadge');
   const stage = document.getElementById('mvStage');
 
   btn.classList.toggle('active', multiViewMode);
@@ -1459,7 +1538,7 @@ renderGrid();
 renderContinueBanner();
 initPushNotifications();
 
-/* ---- custom player controls ---- */
+/* ---- custom player controls & auto-landscape / auto-vanish ---- */
 function updatePlayPauseIcon(){
   const video = document.getElementById('video');
   const playIcon = document.getElementById('playIcon');
@@ -1478,17 +1557,65 @@ document.getElementById('playPauseBtn').addEventListener('click', () => {
   if(video.paused){ video.play().catch(()=>{}); }
   else { video.pause(); }
   updatePlayPauseIcon();
+  revealControlsAndResetTimer();
 });
 
-document.getElementById('video').addEventListener('play', updatePlayPauseIcon);
-document.getElementById('video').addEventListener('pause', updatePlayPauseIcon);
+const mainVideo = document.getElementById('video');
+mainVideo.addEventListener('play', () => {
+  updatePlayPauseIcon();
+  startInactivityTimer();
+});
+mainVideo.addEventListener('pause', () => {
+  updatePlayPauseIcon();
+  clearInactivityTimer();
+  revealControlsAndResetTimer();
+});
+
+// Reveal controls on user touch / mouse movement inside player modal
+const playerModal = document.querySelector('.modal');
+if(playerModal){
+  ['mousemove', 'touchstart', 'touchend', 'click', 'keydown'].forEach(evt => {
+    playerModal.addEventListener(evt, () => {
+      revealControlsAndResetTimer();
+    });
+  });
+}
+
+function lockLandscape(){
+  if (screen.orientation && screen.orientation.lock) {
+    screen.orientation.lock('landscape').catch(() => {});
+  }
+}
+
+function unlockOrientation(){
+  if (screen.orientation && screen.orientation.unlock) {
+    screen.orientation.unlock().catch(() => {});
+  }
+}
 
 document.getElementById('fullscreenBtn').addEventListener('click', () => {
   const video = document.getElementById('video');
-  if(video.requestFullscreen){ video.requestFullscreen(); }
-  else if(video.webkitRequestFullscreen){ video.webkitRequestFullscreen(); }
-  if(screen.orientation && screen.orientation.lock){
-    screen.orientation.lock('landscape').catch(()=>{});
+  const modal = document.querySelector('.modal');
+  const target = (window.innerWidth <= 768) ? video : modal;
+
+  if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+    if (video.webkitEnterFullscreen) {
+      video.webkitEnterFullscreen();
+    } else if (target.requestFullscreen) {
+      target.requestFullscreen().then(() => lockLandscape()).catch(() => {
+        if (video.requestFullscreen) video.requestFullscreen().then(() => lockLandscape());
+      });
+    } else if (target.webkitRequestFullscreen) {
+      target.webkitRequestFullscreen();
+      lockLandscape();
+    }
+  } else {
+    if (document.exitFullscreen) {
+      document.exitFullscreen().then(() => unlockOrientation()).catch(()=>{});
+    } else if (document.webkitExitFullscreen) {
+      document.webkitExitFullscreen();
+      unlockOrientation();
+    }
   }
 });
 
