@@ -505,6 +505,28 @@
     color:var(--amber);
     min-height:18px;
   }
+
+  /* ---- custom player controls ---- */
+  .player-controls{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    padding:6px 18px 2px;
+  }
+  .player-controls button{
+    background:none;
+    border:1px solid var(--line);
+    color:var(--text-muted);
+    width:32px;height:32px;
+    border-radius:2px;
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    transition:all .15s ease;
+  }
+  .player-controls button:hover{color:var(--text); border-color:var(--amber-dim);}
+  .player-controls button svg{width:16px;height:16px;}
 </style>
 </head>
 <body>
@@ -578,7 +600,16 @@
         <button class="modal-close" id="modalClose">&times;</button>
       </div>
     </div>
-    <video id="video" controls autoplay playsinline webkit-playsinline x-webkit-airplay="allow"></video>
+    <video id="video" autoplay playsinline webkit-playsinline x-webkit-airplay="allow"></video>
+    <div class="player-controls">
+      <button id="playPauseBtn" aria-label="Play/Pause">
+        <svg id="playIcon" viewBox="0 0 24 24" fill="currentColor" stroke="none"><polygon points="6,3 20,12 6,21"/></svg>
+        <svg id="pauseIcon" viewBox="0 0 24 24" fill="currentColor" stroke="none" style="display:none"><rect x="5" y="3" width="4" height="18"/><rect x="15" y="3" width="4" height="18"/></svg>
+      </button>
+      <button id="fullscreenBtn" aria-label="Fullscreen">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+      </button>
+    </div>
     <div class="status-msg" id="statusMsg"></div>
     <div class="modal-foot" id="modalFoot"></div>
   </div>
@@ -850,6 +881,7 @@ function closePlayer(){
   video.load();
   if(hls){ hls.destroy(); hls = null; }
   currentChannel = null;
+  updatePlayPauseIcon();
 }
 
 /* ---- multi-view ---- */
@@ -1004,6 +1036,36 @@ renderTabs();
 renderGrid();
 renderContinueBanner();
 initPushNotifications();
+
+/* ---- custom player controls ---- */
+function updatePlayPauseIcon(){
+  const video = document.getElementById('video');
+  const playIcon = document.getElementById('playIcon');
+  const pauseIcon = document.getElementById('pauseIcon');
+  if(video.paused){
+    playIcon.style.display='';
+    pauseIcon.style.display='none';
+  } else {
+    playIcon.style.display='none';
+    pauseIcon.style.display='';
+  }
+}
+
+document.getElementById('playPauseBtn').addEventListener('click', () => {
+  const video = document.getElementById('video');
+  if(video.paused){ video.play().catch(()=>{}); }
+  else { video.pause(); }
+  updatePlayPauseIcon();
+});
+
+document.getElementById('video').addEventListener('play', updatePlayPauseIcon);
+document.getElementById('video').addEventListener('pause', updatePlayPauseIcon);
+
+document.getElementById('fullscreenBtn').addEventListener('click', () => {
+  const video = document.getElementById('video');
+  if(video.requestFullscreen){ video.requestFullscreen(); }
+  else if(video.webkitRequestFullscreen){ video.webkitRequestFullscreen(); }
+});
 </script>
 
 </body>
